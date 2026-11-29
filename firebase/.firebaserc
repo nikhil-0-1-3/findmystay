@@ -1,0 +1,8 @@
+{
+  "projects": {
+    "default": "findmystay-c7138",
+    "staging": "findmystay-c7138"
+  },
+  "targets": {},
+  "etags": {}
+}

@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // All app data access is authenticated and authorized by the backend API.
+    // Firebase Admin SDK access on the backend bypasses these client rules.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

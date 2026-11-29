@@ -1,0 +1,16 @@
+# secrets – never commit
+.env
+.env.*
+!.env.example
+serviceAccountKey.json
+*.json.key
+*.jks
+key.properties
+# build / dependencies
+node_modules/
+dist/
+build/
+.dart_tool/
+.gradle/
+local.properties
+.idea/

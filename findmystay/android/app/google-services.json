@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "736220587117",
+    "project_id": "findmystay-c7138",
+    "storage_bucket": "findmystay-c7138.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:736220587117:android:d05bb0e6fd33160891cb64",
+        "android_client_info": {
+          "package_name": "com.example.findmystay"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "736220587117-9mbsnl88c3te6lq5ed8e1br8t1n81vi5.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDyE2YQh35-7I7CAlWYSSe_sBhT0YOgJZA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "736220587117-9mbsnl88c3te6lq5ed8e1br8t1n81vi5.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "736220587117-vka6o784ei2gvlfofv44qll71fuegdco.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.findmystay"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
