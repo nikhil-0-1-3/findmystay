@@ -22,3 +22,17 @@ After copying: `firebase deploy --only firestore:indexes` (from the folder conta
 | backend/Dockerfile | Runs as non-root `node` user, NODE_ENV=production |
 | backend/.dockerignore | Keeps `.env` and `serviceAccountKey.json` out of the Docker build context |
 | .gitignore (project root) | Prevents committing secrets / build folders |
+
+## Demo data
+| File | What it does |
+|---|---|
+| backend/scripts/seed-demo.js | Adds demo users, 24 listings (8 PG, 6 hostels, 6 flats, 4 rooms) with reviews, 8 roommate posts, enquiries, visit requests + chats, verification requests, reports, matches and notifications |
+| backend/package.json | New scripts `npm run seed:demo` and `npm run seed:clear` |
+
+Run from the `backend/` folder (needs the same `.env` + service-account key as the server):
+```
+npm run seed:demo                                  # add demo data (safe to re-run)
+node scripts/seed-demo.js --for you@gmail.com      # also add chats, saved homes and notifications to YOUR account
+npm run seed:clear                                 # remove all demo data again
+```
+Demo logins: `demo.priya@findmystay.demo`, `demo.arjun@...`, `demo.riya@...`, `demo.kabir@...`, `demo.nisha@...`, `demo.rahul@...`, `demo.ananya@...`, `demo.vikram@...`, `demo.sunita@...` (flat owner), `demo.manoj@...` (flat owner) - password `Demo@12345`.
