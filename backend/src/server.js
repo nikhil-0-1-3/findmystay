@@ -7,7 +7,16 @@ const { requireAdmin, requireUser } = require('./auth');
 
 const app = express();
 const origins = (process.env.ALLOWED_ORIGINS || 'http://localhost:5173').split(',').map((s) => s.trim());
-app.use(cors({ origin: origins }));
+const corsOptions = {
+  origin(origin, callback) {
+    if (!origin) return callback(null, true);
+
+    const allowed = origins.includes(origin)
+      || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+    return callback(allowed ? null : new Error('Origin not allowed by CORS'), allowed);
+  },
+};
+app.use(cors(corsOptions));
 app.use(express.json({ limit: '5mb' }));
 
 app.get('/health', (_req, res) => res.json({ ok: true }));
@@ -35,7 +44,7 @@ app.use((err, _req, res, _next) => {
 
 const port = process.env.PORT || 8080;
 const server = createServer(app);
-const io = new Server(server, { cors: { origin: origins, methods: ['GET', 'POST'] } });
+const io = new Server(server, { cors: { ...corsOptions, methods: ['GET', 'POST'] } });
 app.set('io', io);
 require('./chat-socket')(io);
 server.listen(port, () => console.log(`FindMyStay API listening on :${port}`));
