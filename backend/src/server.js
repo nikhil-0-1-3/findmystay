@@ -32,6 +32,10 @@ const safe = (router) => {
   return router;
 };
 
+// public: the person is not signed in yet
+app.set('trust proxy', 1);
+app.use('/otp', safe(require('./routes/otp')));
+
 app.use('/app', requireUser, safe(require('./routes/mobile')));
 app.use('/api', requireUser, requireAdmin, safe(require('./routes/properties')), safe(require('./routes/users')), safe(require('./routes/content')));
 

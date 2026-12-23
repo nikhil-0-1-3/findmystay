@@ -256,7 +256,7 @@ router.get('/properties/:propertyId', async (req, res) => {
 });
 
 router.post('/properties', async (req, res) => {
-  if (req.user.email_verified !== true) throw forbidden('Verify your email before publishing a listing.');
+  if (req.user.email_verified !== true && !req.user.phone_number && !req.user.phoneVerified) throw forbidden('Verify your email before publishing a listing.');
   const owner = await db.collection('users').doc(uidOf(req)).get();
   const data = propertyData(req.body, uidOf(req), owner.get('name') || req.user.name);
   const ref = await db.collection('properties').add(data);
@@ -456,7 +456,7 @@ router.get('/my/posts', async (req, res) => {
 });
 
 router.post('/posts', async (req, res) => {
-  if (req.user.email_verified !== true) throw forbidden('Verify your email before publishing a post.');
+  if (req.user.email_verified !== true && !req.user.phone_number && !req.user.phoneVerified) throw forbidden('Verify your email before publishing a post.');
   const kind = text(req.body.kind, 20);
   const title = text(req.body.title, 100);
   const city = text(req.body.city, 40);
