@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
@@ -31,6 +32,33 @@ String? nearestCity(Pos p) {
 
 enum LocResult { ok, denied, deniedForever, serviceOff, error }
 
+StreamSubscription<Position>? _tracking;
+bool _autoCity = true; // false once the user picks a city by hand
+
+void chooseCity(String city) {
+  _autoCity = false;
+  cityNotifier.value = city;
+}
+
+void _apply(Position p) {
+  final pos = Pos(p.latitude, p.longitude);
+  userPos.value = pos;
+  if (_autoCity) {
+    final c = nearestCity(pos);
+    if (c != null) cityNotifier.value = c;
+  }
+}
+
+/// Keeps [userPos] up to date while the app is running.
+void _startTracking() {
+  _tracking ??= Geolocator.getPositionStream(
+    locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, distanceFilter: 100),
+  ).listen(_apply, onError: (_) {
+    _tracking?.cancel();
+    _tracking = null;
+  });
+}
+
 Future<LocResult> locate({bool setCity = true}) async {
   try {
     if (!await Geolocator.isLocationServiceEnabled()) return LocResult.serviceOff;
@@ -38,14 +66,23 @@ Future<LocResult> locate({bool setCity = true}) async {
     if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
     if (perm == LocationPermission.denied) return LocResult.denied;
     if (perm == LocationPermission.deniedForever) return LocResult.deniedForever;
-    final p = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)));
-    final pos = Pos(p.latitude, p.longitude);
-    userPos.value = pos;
-    if (setCity) {
-      final c = nearestCity(pos);
-      if (c != null) cityNotifier.value = c;
+    Position p;
+    try {
+      p = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)));
+    } catch (_) {
+      // weak GPS (indoors): fall back to the last fix instead of failing
+      final last = kIsWeb ? null : await Geolocator.getLastKnownPosition();
+      if (last == null) rethrow;
+      p = last;
     }
+    if (setCity) {
+      _autoCity = true;
+      _apply(p);
+    } else {
+      userPos.value = Pos(p.latitude, p.longitude);
+    }
+    _startTracking();
     return LocResult.ok;
   } catch (_) {
     return LocResult.error;

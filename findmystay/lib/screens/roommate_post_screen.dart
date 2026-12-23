@@ -61,7 +61,7 @@ class _RoommatePostScreenState extends State<RoommatePostScreen> {
               _round(
                   Icons.ios_share,
                   () => Share.share(
-                      '${p.title} – ₹${p.rent}/month in ${p.locality}. See it on FindMyStay: $kPlayUrl')),
+                      '${p.title} – ₹${p.rent}/month in ${p.locality}. See it on Nesta: $kPlayUrl')),
             ]),
           ),
           Positioned(

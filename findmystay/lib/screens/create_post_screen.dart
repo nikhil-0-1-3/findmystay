@@ -1,9 +1,11 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../location.dart';
 import '../models.dart';
 import '../services.dart';
+import '../services/mobile_api.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
@@ -73,8 +75,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         'lat': pos?.lat, 'lng': pos?.lng, 'moveIn': moveIn?.toIso8601String(),
       });
       if (mounted) { toast(context, 'Your post is live!'); Navigator.pop(context); }
-    } catch (_) {
-      if (mounted) toast(context, 'Could not publish. Check your connection and try again.');
+    } catch (e) {
+      debugPrint('Publish failed: $e');
+      if (mounted) toast(context, e is MobileApiException ? e.message : 'Could not publish. Check your connection and try again.');
     }
     if (mounted) setState(() => busy = false);
   }
@@ -97,7 +100,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (int i = 0; i < l.length; i++)
             Stack(children: [
-              ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.file(File(l[i].path), width: 90, height: 90, fit: BoxFit.cover)),
+              ClipRRect(borderRadius: BorderRadius.circular(12), child: kIsWeb ? Image.network(l[i].path, width: 90, height: 90, fit: BoxFit.cover) : Image.file(File(l[i].path), width: 90, height: 90, fit: BoxFit.cover)),
               Positioned(right: 2, top: 2, child: GestureDetector(onTap: () => setState(() => l.removeAt(i)), child: const CircleAvatar(radius: 11, backgroundColor: Colors.black54, child: Icon(Icons.close, size: 14, color: Colors.white)))),
             ]),
           if (l.length < max)

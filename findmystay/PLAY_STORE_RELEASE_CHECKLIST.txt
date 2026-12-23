@@ -1,0 +1,74 @@
+1nestep Play Store release checklist
+
+Ready in this project
+- App name: 1nestep
+- Android package: app.onestep.mobile
+- Version: 1.0.0 (version code 1)
+- Signed release AAB: build/app/outputs/bundle/release/app-release.aab
+- Upload keystore: android/upload-keystore.jks
+- Keystore settings: android/key.properties
+- Firebase Android app: app.onestep.mobile
+- API: https://findmystay-api.onrender.com
+- Support email: support@1nestep.app
+- Store listing text: PLAY_STORE_LISTING.txt
+- Privacy policy page source: privacy-policy.html
+- App icon asset: play-store-assets/1nestep-icon-512.png
+- Feature graphic: play-store-assets/1nestep-feature-graphic-1024x500.png
+
+Upload key fingerprints
+- SHA-1: F9:C7:09:7C:B8:52:43:C4:B5:D0:47:32:5B:13:44:1A:F3:F8:83:7E
+- SHA-256: 16:2F:3D:4C:AC:E9:A2:B2:90:76:29:8D:57:8B:8C:13:0F:04:A1:83:88:E7:E2:F1:B3:4F:06:6D:BB:18:55:89
+
+Play Console setup
+1. Create a new app named 1nestep.
+2. Select the default language and app/game category.
+3. Upload app-release.aab to Internal testing first.
+4. Use Play App Signing. Keep the upload keystore and password backed up offline.
+5. Add the upload SHA-1/SHA-256 to Firebase Authentication for Google Sign-In.
+6. After the first upload, copy the Play App Signing SHA fingerprints from
+   Play Console > App integrity > App signing key certificate and add them to Firebase.
+
+Store listing
+1. Upload the 512x512 app icon.
+2. Upload the 1024x500 feature graphic.
+3. Add at least 2 phone screenshots (recommended 4-8).
+4. Use PLAY_STORE_LISTING.txt for the app name, short description, and full description.
+5. Set category to Lifestyle or Social, based on the final listing strategy.
+6. Add support email support@1nestep.app.
+7. Add the public privacy policy URL.
+
+Privacy policy blocker
+- https://1nestep.app/privacy-policy currently does not resolve from this machine.
+- Upload privacy-policy.html to that exact URL before submitting.
+- If the domain is not ready, use another working HTTPS URL and update
+  lib/widgets.dart and PLAY_STORE_LISTING.txt.
+
+Data safety answers
+- Account: name, email, authentication identifier
+- Profile: photo, age, occupation, city, area, phone, bio, preferences
+- Location: approximate and precise location when permission is granted
+- User content: listings, posts, photos, messages, reports, reviews
+- App activity: saved listings, visits, swipe activity, chats
+- Financial: rent/budget details entered by users; no payments are processed
+- Data sharing: Firebase, Cloudinary, hosted backend, and Google sign-in providers
+- Data encrypted in transit: yes
+- Account deletion: available in Settings
+- Data collection: required for app functionality
+- Data sold: no
+
+Policy questionnaire
+- Ads: No
+- Content rating: complete the questionnaire; app includes user-generated listings,
+  profiles, chat, reports, and block tools.
+- Target audience: 13+
+- App access: provide a test account or state that "Browse as Guest" can be used.
+- News/app content: No
+- Health: No
+- Government: No
+
+Pre-submit tests
+- Internal testing: email/password login, signup, guest browsing, location permission,
+  listing search, flatmate discovery, chat, profile edit, notifications, and account deletion.
+- Verify the production AAB installs on a real Android phone.
+- Verify Firebase email/password login and Google Sign-In.
+- Verify all Play Store URLs and the privacy policy page.

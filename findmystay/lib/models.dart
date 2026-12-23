@@ -32,7 +32,7 @@ class Property {
   final DateTime? availableFrom;
   final double? lat, lng;
   final String contactPhone;
-  final bool managed; // PG/hostel data managed by the FindMyStay admin team
+  final bool managed; // PG/hostel data managed by the Nesta admin team
   Property({
     required this.id, required this.ownerId, required this.ownerName, required this.title,
     required this.type, required this.gender, required this.furnishing, required this.address,

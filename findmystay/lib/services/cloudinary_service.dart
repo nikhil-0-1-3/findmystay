@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart' show XFile;
 
 class CloudinaryUploadResult {
   final String url;
@@ -35,7 +36,9 @@ class CloudinaryService {
     if (cloudName.isEmpty || uploadPreset.isEmpty) {
       throw StateError('Configure the Cloudinary cloud name and upload preset.');
     }
-    if (await image.length() > 10 * 1024 * 1024) {
+    // bytes work on web as well as Android; File methods do not
+    final bytes = await XFile(image.path).readAsBytes();
+    if (bytes.length > 10 * 1024 * 1024) {
       throw ArgumentError('Image exceeds the 10 MB upload limit.');
     }
 
@@ -45,7 +48,7 @@ class CloudinaryService {
     final request = http.MultipartRequest('POST', uri)
       ..fields['upload_preset'] = uploadPreset
       ..fields['folder'] = 'findmystay/$folder/$userId'
-      ..files.add(await http.MultipartFile.fromPath('file', image.path));
+      ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: 'upload.jpg'));
 
     final streamedResponse = await request.send().timeout(
       const Duration(seconds: 60),

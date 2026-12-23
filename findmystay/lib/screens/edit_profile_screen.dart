@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import '../location.dart';
 import '../models.dart';
 import '../services.dart';
 import '../theme.dart';
@@ -64,7 +65,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       });
       await Svc.updatePrivate({'phone': phone.text.trim()});
       await Svc.me!.updateDisplayName(name.text.trim());
-      cityNotifier.value = city;
+      chooseCity(city);
       if (mounted) Navigator.pop(context);
     } catch (_) {
       if (mounted) toast(context, 'Could not save. Try again.');

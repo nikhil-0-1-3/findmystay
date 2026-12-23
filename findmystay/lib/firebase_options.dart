@@ -52,7 +52,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyDyE2YQh35-7I7CAlWYSSe_sBhT0YOgJZA',
-    appId: '1:736220587117:android:d05bb0e6fd33160891cb64',
+    appId: '1:736220587117:android:6eafdaf85199ea3f91cb64',
     messagingSenderId: '736220587117',
     projectId: 'findmystay-c7138',
     storageBucket: 'findmystay-c7138.firebasestorage.app',

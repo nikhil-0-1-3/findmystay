@@ -29,6 +29,7 @@ class Svc {
   static String get uid => _auth.currentUser!.uid;
   static bool get isGuest => me == null || me!.isAnonymous;
   static bool get emailVerified => me?.emailVerified ?? false;
+  static bool get isVerified => emailVerified || me?.phoneNumber != null;
 
   static User _requireUser() {
     final user = me;
@@ -38,14 +39,24 @@ class Svc {
 
   static Future<void> guest() async {
     if (me == null) await _auth.signInAnonymously();
-    if (me?.isAnonymous == true) await MobileApi.post('/profile/ensure');
+    if (me?.isAnonymous == true) {
+      try {
+        await MobileApi.post('/profile/ensure');
+      } catch (error) {
+        debugPrint('Could not synchronize guest profile: $error');
+      }
+    }
   }
 
   static Future<void> signIn(String email, String pass) async {
     final credential =
         await _auth.signInWithEmailAndPassword(email: email, password: pass);
-    await MobileApi.post(
-        '/profile/ensure', {'name': credential.user?.displayName ?? ''});
+    try {
+      await MobileApi.post(
+          '/profile/ensure', {'name': credential.user?.displayName ?? ''});
+    } catch (error) {
+      debugPrint('Could not synchronize profile after sign-in: $error');
+    }
   }
 
   static Future<void> resetPassword(String email) =>
@@ -74,8 +85,16 @@ class Svc {
           email: email, password: pass);
     }
     await credential.user!.updateDisplayName(name);
-    await MobileApi.post('/profile/ensure', {'name': name});
-    await MobileApi.patch('/profile', {'name': name, 'role': role});
+    try {
+      await MobileApi.post('/profile/ensure', {'name': name});
+    } catch (error) {
+      debugPrint('Could not synchronize profile after sign-up: $error');
+    }
+    try {
+      await MobileApi.patch('/profile', {'name': name, 'role': role});
+    } catch (error) {
+      debugPrint('Could not save profile role after sign-up: $error');
+    }
     try {
       await credential.user!.sendEmailVerification();
     } on FirebaseAuthException catch (error) {
@@ -105,8 +124,12 @@ class Svc {
         rethrow;
       }
     }
-    await MobileApi.post(
-        '/profile/ensure', {'name': result.user?.displayName ?? ''});
+    try {
+      await MobileApi.post(
+          '/profile/ensure', {'name': result.user?.displayName ?? ''});
+    } catch (error) {
+      debugPrint('Could not synchronize profile after Google sign-in: $error');
+    }
   }
 
   static Future<void> signOut() async {
@@ -114,8 +137,9 @@ class Svc {
     if (user != null && !user.isAnonymous) {
       try {
         final token = await FirebaseMessaging.instance.getToken();
-        if (token != null)
+        if (token != null) {
           await MobileApi.put('/fcm-token', {'token': token, 'enabled': false});
+        }
       } catch (error) {
         debugPrint('Could not unregister the push token: $error');
       }
@@ -134,13 +158,21 @@ class Svc {
     await _auth.signOut();
   }
 
+  static bool get hasPassword =>
+      me?.providerData.any((p) => p.providerId == 'password') ?? false;
+
   static Future<void> deleteAccount(String password) async {
     final user = _requireUser();
-    final email = user.email;
-    if (email == null || email.isEmpty)
-      throw StateError('This account cannot be reauthenticated with email.');
-    await user.reauthenticateWithCredential(
-        EmailAuthProvider.credential(email: email, password: password));
+    if (hasPassword) {
+      await user.reauthenticateWithCredential(EmailAuthProvider.credential(
+          email: user.email!, password: password));
+    } else {
+      // phone and Google accounts: Firebase needs a recent login to delete
+      final last = user.metadata.lastSignInTime;
+      if (last == null || DateTime.now().difference(last).inMinutes >= 5) {
+        throw FirebaseAuthException(code: 'requires-recent-login');
+      }
+    }
     await MobileApi.delete('/account-data');
     await user.delete();
   }
@@ -190,7 +222,7 @@ class Svc {
       }
     }
 
-    controller = StreamController<T>(
+    controller = StreamController<T>.broadcast(
       onListen: () {
         unawaited(refresh());
         timer = Timer.periodic(interval, (_) => unawaited(refresh()));

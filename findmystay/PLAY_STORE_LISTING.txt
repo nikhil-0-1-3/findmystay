@@ -1,0 +1,25 @@
+App name
+Nesta
+
+Short description (80 characters)
+Find PGs, hostels, flats and compatible flatmates near you.
+
+Full description
+Nesta helps you find PGs, hostels, flats and compatible flatmates in your city.
+
+Explore verified stays, compare rent and amenities, view nearby listings, save favorites, and contact owners directly. Find compatible flatmates through swipe-based discovery and chat with matches.
+
+Features:
+- Search PGs, hostels and flats by city and locality
+- View rent, amenities, reviews and location details
+- Save listings and manage your own properties
+- Discover compatible flatmates with swipe matching
+- Chat directly with owners and flatmate matches
+- Report and block users for safer interactions
+- Manage profile, notifications and account deletion
+
+Support email
+support@1nestep.app
+
+Privacy policy URL
+https://1nestep.app/privacy-policy

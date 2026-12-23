@@ -156,7 +156,7 @@ class _PropertyDetailsScreenState extends State<PropertyDetailsScreen> {
                     _round(
                         Icons.ios_share,
                         () => Share.share(
-                            '${p.title} – ₹${p.rent}/month at ${p.locality}. Find it on FindMyStay: $kPlayUrl')),
+                            '${p.title} – ₹${p.rent}/month at ${p.locality}. Find it on Nesta: $kPlayUrl')),
                     const SizedBox(width: 8),
                     SaveButton(p),
                   ]),
@@ -547,7 +547,7 @@ class _PropertyDetailsScreenState extends State<PropertyDetailsScreen> {
                 Expanded(
                     child: OutlinedButton.icon(
                         onPressed: () => _open(
-                            'https://wa.me/$phone?text=${Uri.encodeComponent('Hi, I saw your listing "${p.title}" on FindMyStay.')}'),
+                            'https://wa.me/$phone?text=${Uri.encodeComponent('Hi, I saw your listing "${p.title}" on Nesta.')}'),
                         icon: const Icon(Icons.chat, size: 18),
                         label: const Text('WhatsApp'))),
               ]),

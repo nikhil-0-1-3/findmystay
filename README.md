@@ -75,7 +75,7 @@ If `backend/.env` already exists, edit it rather than replacing it. Set:
 | `CLOUDINARY_API_KEY` | Admin image uploads and migration | Cloudinary API key |
 | `CLOUDINARY_API_SECRET` | Admin image uploads and migration | Cloudinary API secret |
 | `PORT` | Optional | API port; defaults to `8080` |
-| `ALLOWED_ORIGINS` | Optional | Comma-separated admin website origins; defaults to `http://localhost:5173` |
+| `ALLOWED_ORIGINS` | Optional | Comma-separated browser app origins; defaults to `http://localhost:5173` |
 
 ### Create or configure the Firebase service-account key
 
@@ -122,6 +122,8 @@ Invoke-RestMethod http://localhost:8080/health
 ```
 
 It should return `ok: true`. If startup reports that it cannot read credentials, verify the key file exists and that `GOOGLE_APPLICATION_CREDENTIALS` points to the exact file.
+
+For Flutter Web on the same computer, run the app with `--web-port=5000` and add `http://localhost:5000` to `ALLOWED_ORIGINS` (preserving any existing origins). The web app uses `http://localhost:8080` for the local API by default.
 
 To grant admin access, first create the account by signing up in the app or adding the user under Firebase Console → **Authentication** → **Users**. The account must exist in the same Firebase project configured in `backend/.env`; this script only grants admin access and does not create accounts. Do not use the example email unless it is actually registered in your project.
 
@@ -190,7 +192,15 @@ flutter pub get
 flutter run --dart-define=API_BASE_URL=https://findmystay-api.onrender.com --dart-define=CLOUDINARY_CLOUD_NAME=your-cloud-name --dart-define=CLOUDINARY_UPLOAD_PRESET=your-unsigned-preset
 ```
 
-Replace the API URL and Cloudinary values with yours. Use `--dart-define=API_BASE_URL=http://10.0.2.2:8080` when testing against a local backend on the Android emulator. The Cloudinary preset must exist and allow unsigned image uploads. Android release and Play Store guidance is in [`findmystay/SETUP_AND_PLAYSTORE.md`](findmystay/SETUP_AND_PLAYSTORE.md).
+Replace the API URL and Cloudinary values with yours. For local Android emulator testing use `--dart-define=API_BASE_URL=http://10.0.2.2:8080`; Flutter Web defaults to `http://localhost:8080`. For a deployed backend, use its URL as `API_BASE_URL`. The Cloudinary preset must exist and allow unsigned image uploads. Android release and Play Store guidance is in [`findmystay/SETUP_AND_PLAYSTORE.md`](findmystay/SETUP_AND_PLAYSTORE.md).
+
+For Flutter Web in Chrome against the deployed API, use the backend service URL (not the frontend hostname):
+
+```powershell
+flutter run -d chrome --web-port=5000 --dart-define=API_BASE_URL=https://findmystay-api.onrender.com
+```
+
+Confirm the API URL is correct by opening its `/health` endpoint; it should return `{"ok":true}`.
 
 ## 7. Migrate existing image URLs (optional)
 

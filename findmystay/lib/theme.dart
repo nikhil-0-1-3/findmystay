@@ -14,7 +14,11 @@ class PrimaryButton extends StatelessWidget {
   final bool arrow;
   final Color color, fg;
   const PrimaryButton(this.label,
-      {super.key, this.onTap, this.arrow = true, this.color = kDark, this.fg = Colors.white});
+      {super.key,
+      this.onTap,
+      this.arrow = true,
+      this.color = kDark,
+      this.fg = Colors.white});
   @override
   Widget build(BuildContext context) => SizedBox(
         width: double.infinity,
@@ -25,10 +29,16 @@ class PrimaryButton extends StatelessWidget {
               backgroundColor: color,
               foregroundColor: fg,
               elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16))),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-            if (arrow) ...[const SizedBox(width: 8), const Icon(Icons.arrow_forward, size: 18)],
+            Text(label,
+                style:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            if (arrow) ...[
+              const SizedBox(width: 8),
+              const Icon(Icons.arrow_forward, size: 18)
+            ],
           ]),
         ),
       );
@@ -57,13 +67,15 @@ class _PillSelectState extends State<PillSelect> {
                   widget.onChanged?.call(i);
                 },
                 child: Container(
-                  margin: EdgeInsets.only(right: i == widget.options.length - 1 ? 0 : 10),
+                  margin: EdgeInsets.only(
+                      right: i == widget.options.length - 1 ? 0 : 10),
                   padding: const EdgeInsets.symmetric(vertical: 13),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: sel == i ? kDark : Colors.white,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: sel == i ? kDark : const Color(0xFFE4E9EC)),
+                    border: Border.all(
+                        color: sel == i ? kDark : const Color(0xFFE4E9EC)),
                   ),
                   child: Text(widget.options[i],
                       style: TextStyle(
@@ -81,19 +93,26 @@ class Logo extends StatelessWidget {
   final Color color;
   const Logo({super.key, this.size = 56, this.color = kMint});
   @override
-  Widget build(BuildContext context) => Stack(alignment: Alignment.center, children: [
-        Icon(Icons.home_outlined, size: size * 1.5, color: color),
-        Padding(
-            padding: EdgeInsets.only(top: size * 0.18),
-            child: Icon(Icons.location_on, size: size * 0.6, color: color)),
-      ]);
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(size * 0.18),
+        child: Image.asset(
+          'assets/images/1nestep_logo.png',
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+        ),
+      );
 }
 
 Widget sectionTitle(String t, {String? action}) => Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(t, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: kInk)),
+        Text(t,
+            style: const TextStyle(
+                fontSize: 16, fontWeight: FontWeight.w800, color: kInk)),
         if (action != null)
-          Text(action, style: const TextStyle(fontSize: 12, color: kTeal, fontWeight: FontWeight.w600)),
+          Text(action,
+              style: const TextStyle(
+                  fontSize: 12, color: kTeal, fontWeight: FontWeight.w600)),
       ],
     );

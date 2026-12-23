@@ -8,12 +8,13 @@ import 'screens/list_property_screen.dart';
 import 'services.dart';
 import 'theme.dart';
 
-const kPlayUrl = 'https://play.google.com/store/apps/details?id=com.yourcompany.findmystay'; // TODO: your package id
-const kSupportEmail = 'support@findmystay.app'; // TODO
-const kPrivacyUrl = 'https://findmystay.app/privacy'; // TODO: required by Play Store
+const kPlayUrl =
+    'https://play.google.com/store/apps/details?id=app.onestep.mobile';
+const kSupportEmail = 'support@1nestep.app';
+const kPrivacyUrl = 'https://1nestep.app/privacy-policy';
 
-void toast(BuildContext c, String m) =>
-    ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(m), behavior: SnackBarBehavior.floating));
+void toast(BuildContext c, String m) => ScaffoldMessenger.of(c).showSnackBar(
+    SnackBar(content: Text(m), behavior: SnackBarBehavior.floating));
 
 Future<bool> requireAuth(BuildContext c, [String why = 'continue']) async {
   if (!Svc.isGuest) return true;
@@ -23,13 +24,18 @@ Future<bool> requireAuth(BuildContext c, [String why = 'continue']) async {
       title: const Text('Sign in required'),
       content: Text('Create a free account to $why.'),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Not now')),
-        TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Sign in')),
+        TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Not now')),
+        TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Sign in')),
       ],
     ),
   );
   if (go == true && c.mounted) {
-    await Navigator.push(c, MaterialPageRoute(builder: (_) => const AuthScreen()));
+    await Navigator.push(
+        c, MaterialPageRoute(builder: (_) => const AuthScreen()));
   }
   return !Svc.isGuest;
 }
@@ -37,16 +43,21 @@ Future<bool> requireAuth(BuildContext c, [String why = 'continue']) async {
 Future<void> openListProperty(BuildContext c, {Property? edit}) async {
   if (!await requireAuth(c, 'list your property') || !c.mounted) return;
   await Svc.reloadUser();
-  if (!Svc.emailVerified) {
+  if (!Svc.isVerified) {
     if (!c.mounted) return;
     final resend = await showDialog<bool>(
       context: c,
       builder: (d) => AlertDialog(
         title: const Text('Verify your email'),
-        content: Text('To keep listings trustworthy, please verify ${Svc.me?.email ?? 'your email'} first. We sent you a link when you signed up.'),
+        content: Text(
+            'To keep listings trustworthy, please verify ${Svc.me?.email ?? 'your email'} first. We sent you a link when you signed up.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('OK')),
-          TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Resend link')),
+          TextButton(
+              onPressed: () => Navigator.pop(d, false),
+              child: const Text('OK')),
+          TextButton(
+              onPressed: () => Navigator.pop(d, true),
+              child: const Text('Resend link')),
         ],
       ),
     );
@@ -56,15 +67,25 @@ Future<void> openListProperty(BuildContext c, {Property? edit}) async {
     }
     return;
   }
-  if (c.mounted) Navigator.push(c, MaterialPageRoute(builder: (_) => ListPropertyScreen(edit: edit)));
+  if (c.mounted) {
+    Navigator.push(
+        c, MaterialPageRoute(builder: (_) => ListPropertyScreen(edit: edit)));
+  }
 }
 
-Future<bool> confirmDialog(BuildContext c, String title, String body, [String ok = 'Yes']) async =>
+Future<bool> confirmDialog(BuildContext c, String title, String body,
+        [String ok = 'Yes']) async =>
     await showDialog<bool>(
       context: c,
       builder: (d) => AlertDialog(
-        title: Text(title), content: Text(body),
-        actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')), TextButton(onPressed: () => Navigator.pop(d, true), child: Text(ok))],
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(d, false),
+              child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(d, true), child: Text(ok))
+        ],
       ),
     ) ??
     false;
@@ -72,12 +93,22 @@ Future<bool> confirmDialog(BuildContext c, String title, String body, [String ok
 Future<void> reportDialog(BuildContext c, String type, String targetId) async {
   if (!await requireAuth(c, 'report content')) return;
   if (!c.mounted) return;
-  const reasons = ['Spam or fake', 'Inappropriate content', 'Scam / asks for money', 'Wrong information', 'Harassment'];
+  const reasons = [
+    'Spam or fake',
+    'Inappropriate content',
+    'Scam / asks for money',
+    'Wrong information',
+    'Harassment'
+  ];
   final r = await showDialog<String>(
     context: c,
     builder: (d) => SimpleDialog(
       title: const Text('Report'),
-      children: [for (final x in reasons) SimpleDialogOption(onPressed: () => Navigator.pop(d, x), child: Text(x))],
+      children: [
+        for (final x in reasons)
+          SimpleDialogOption(
+              onPressed: () => Navigator.pop(d, x), child: Text(x))
+      ],
     ),
   );
   if (r == null) return;
@@ -102,7 +133,7 @@ Future<void> useMyLocation(BuildContext c) async {
     case LocResult.denied:
       toast(c, 'Location permission denied.');
     case LocResult.deniedForever:
-      toast(c, 'Enable location for FindMyStay in app settings.');
+      toast(c, 'Enable location for Nesta in app settings.');
       Geolocator.openAppSettings();
     case LocResult.error:
       toast(c, 'Could not get your location. Try again.');
@@ -117,9 +148,12 @@ class PropertyImage extends StatelessWidget {
   Widget build(BuildContext context) => (url == null || url!.isEmpty)
       ? Image.asset('assets/images/property_hero.png', fit: fit)
       : CachedNetworkImage(
-          imageUrl: url!, fit: fit,
+          imageUrl: url!,
+          fit: fit,
           placeholder: (_, __) => Container(color: kField),
-          errorWidget: (_, __, ___) => Container(color: kField, child: const Icon(Icons.broken_image, color: kGrey)));
+          errorWidget: (_, __, ___) => Container(
+              color: kField,
+              child: const Icon(Icons.broken_image, color: kGrey)));
 }
 
 class Avatar extends StatelessWidget {
@@ -129,17 +163,24 @@ class Avatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ClipOval(
         child: SizedBox(
-          width: size, height: size,
+          width: size,
+          height: size,
           child: url.isNotEmpty
-              ? CachedNetworkImage(imageUrl: url, fit: BoxFit.cover,
+              ? CachedNetworkImage(
+                  imageUrl: url,
+                  fit: BoxFit.cover,
                   errorWidget: (_, __, ___) => _initial())
               : _initial(),
         ),
       );
   Widget _initial() => Container(
-      color: kMintBg, alignment: Alignment.center,
+      color: kMintBg,
+      alignment: Alignment.center,
       child: Text(name.isEmpty ? '?' : name[0].toUpperCase(),
-          style: TextStyle(color: kDark, fontWeight: FontWeight.w800, fontSize: size * .42)));
+          style: TextStyle(
+              color: kDark,
+              fontWeight: FontWeight.w800,
+              fontSize: size * .42)));
 }
 
 class SaveButton extends StatelessWidget {
@@ -157,8 +198,10 @@ class SaveButton extends StatelessWidget {
               }
             },
             child: Container(
-              width: 36, height: 36,
-              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+              width: 36,
+              height: 36,
+              decoration: const BoxDecoration(
+                  color: Colors.white, shape: BoxShape.circle),
               child: Icon(saved ? Icons.favorite : Icons.favorite_border,
                   size: 19, color: saved ? Colors.red : kInk),
             ),
@@ -183,45 +226,70 @@ class PropertyCard extends StatelessWidget {
             PropertyImage(p.photos.isEmpty ? null : p.photos.first),
             if (p.verified)
               Positioned(
-                top: 10, left: 10,
+                top: 10,
+                left: 10,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(color: kTeal, borderRadius: BorderRadius.circular(8)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                      color: kTeal, borderRadius: BorderRadius.circular(8)),
                   child: const Row(children: [
                     Icon(Icons.verified, color: Colors.white, size: 13),
                     SizedBox(width: 4),
-                    Text('Verified', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+                    Text('Verified',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700)),
                   ]),
                 ),
               ),
             Positioned(top: 10, right: 10, child: SaveButton(p)),
             Positioned(
-              left: 10, right: 10, bottom: 10,
+              left: 10,
+              right: 10,
+              bottom: 10,
               child: Container(
                 padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12)),
                 child: Row(children: [
                   Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(p.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w800)),
-                      ValueListenableBuilder<Pos?>(
-                        valueListenable: userPos,
-                        builder: (_, pos, __) {
-                          final d = p.distanceFrom(pos);
-                          final dist = d == null ? '' : ' • ${d < 1 ? '${(d * 1000).round()} m' : '${d.toStringAsFixed(1)} km'}';
-                          return Text('${p.type} • ${p.locality}$dist', maxLines: 1, overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 11, color: kGrey));
-                        },
-                      ),
-                    ]),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(p.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w800)),
+                          ValueListenableBuilder<Pos?>(
+                            valueListenable: userPos,
+                            builder: (_, pos, __) {
+                              final d = p.distanceFrom(pos);
+                              final dist = d == null
+                                  ? ''
+                                  : ' • ${d < 1 ? '${(d * 1000).round()} m' : '${d.toStringAsFixed(1)} km'}';
+                              return Text('${p.type} • ${p.locality}$dist',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                      fontSize: 11, color: kGrey));
+                            },
+                          ),
+                        ]),
                   ),
                   Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    Text('₹${p.rent}', style: const TextStyle(fontWeight: FontWeight.w800, color: kDark)),
+                    Text('₹${p.rent}',
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w800, color: kDark)),
                     if (p.reviewCount > 0)
                       Row(children: [
                         const Icon(Icons.star, size: 13, color: Colors.amber),
-                        Text(' ${p.rating.toStringAsFixed(1)}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                        Text(' ${p.rating.toStringAsFixed(1)}',
+                            style: const TextStyle(
+                                fontSize: 11, fontWeight: FontWeight.w600)),
                       ]),
                   ]),
                 ]),
@@ -237,7 +305,8 @@ class EmptyState extends StatelessWidget {
   final String text;
   final String? action;
   final VoidCallback? onAction;
-  const EmptyState(this.icon, this.text, {super.key, this.action, this.onAction});
+  const EmptyState(this.icon, this.text,
+      {super.key, this.action, this.onAction});
   @override
   Widget build(BuildContext context) => Center(
         child: Padding(
@@ -245,10 +314,14 @@ class EmptyState extends StatelessWidget {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: 52, color: kMint),
             const SizedBox(height: 12),
-            Text(text, textAlign: TextAlign.center, style: const TextStyle(color: kGrey, height: 1.4)),
+            Text(text,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: kGrey, height: 1.4)),
             if (action != null) ...[
               const SizedBox(height: 14),
-              SizedBox(width: 220, child: PrimaryButton(action!, arrow: false, onTap: onAction)),
+              SizedBox(
+                  width: 220,
+                  child: PrimaryButton(action!, arrow: false, onTap: onAction)),
             ],
           ]),
         ),
@@ -256,16 +329,31 @@ class EmptyState extends StatelessWidget {
 }
 
 Widget tf(TextEditingController c, String label,
-        {TextInputType? kb, int lines = 1, bool obscure = false, String? prefix}) =>
+        {TextInputType? kb,
+        int lines = 1,
+        bool obscure = false,
+        String? prefix}) =>
     Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: TextField(
-        controller: c, keyboardType: kb, maxLines: lines, obscureText: obscure,
+        controller: c,
+        keyboardType: kb,
+        maxLines: lines,
+        obscureText: obscure,
         decoration: InputDecoration(
-          labelText: label, prefixText: prefix, filled: true, fillColor: Colors.white,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE4E9EC))),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE4E9EC))),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kTeal, width: 1.6)),
+          labelText: label,
+          prefixText: prefix,
+          filled: true,
+          fillColor: Colors.white,
+          border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFFE4E9EC))),
+          enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFFE4E9EC))),
+          focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: kTeal, width: 1.6)),
         ),
       ),
     );
@@ -277,16 +365,21 @@ class GuestPrompt extends StatelessWidget {
   @override
   Widget build(BuildContext context) => EmptyState(Icons.lock_outline, text,
       action: 'Sign in / Sign up',
-      onAction: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AuthScreen())));
+      onAction: () => Navigator.push(
+          context, MaterialPageRoute(builder: (_) => const AuthScreen())));
 }
 
 /// Login + verified-email gate used before publishing anything public.
 Future<bool> canPublish(BuildContext c, String what) async {
   if (!await requireAuth(c, what) || !c.mounted) return false;
   await Svc.reloadUser();
-  if (Svc.emailVerified) return true;
+  if (Svc.isVerified) return true;
   if (!c.mounted) return false;
-  final resend = await confirmDialog(c, 'Verify your email', 'To keep FindMyStay trustworthy, please verify ${Svc.me?.email ?? 'your email'} first.', 'Resend link');
+  final resend = await confirmDialog(
+      c,
+      'Verify your email',
+      'To keep Nesta trustworthy, please verify ${Svc.me?.email ?? 'your email'} first.',
+      'Resend link');
   if (resend) {
     await Svc.resendVerification();
     if (c.mounted) toast(c, 'Verification email sent.');

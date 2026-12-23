@@ -1,19 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../location.dart';
 import '../models.dart';
 import '../services.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'explore_screen.dart';
-import 'property_details_screen.dart';
-import '../location.dart';
 import 'notifications_screen.dart';
-import 'package:geolocator/geolocator.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'property_details_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final VoidCallback onMenu;
   final ValueChanged<int> onTab;
   const HomeScreen({super.key, required this.onMenu, required this.onTab});
+
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -21,198 +23,849 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final search = TextEditingController();
 
-  void _r() { if (mounted) setState(() {}); }
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void initState() {
     super.initState();
-    userPos.addListener(_r);
+    userPos.addListener(_refresh);
+    cityNotifier.addListener(_refresh);
     WidgetsBinding.instance.addPostFrameCallback((_) => _initLocation());
   }
 
   @override
-  void dispose() { userPos.removeListener(_r); super.dispose(); }
+  void dispose() {
+    userPos.removeListener(_refresh);
+    cityNotifier.removeListener(_refresh);
+    search.dispose();
+    super.dispose();
+  }
 
   Future<void> _initLocation() async {
-    final perm = await Geolocator.checkPermission();
-    if (perm == LocationPermission.whileInUse || perm == LocationPermission.always) { await locate(); return; }
+    final permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.whileInUse ||
+        permission == LocationPermission.always) {
+      await locate();
+      return;
+    }
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getBool('asked_loc') == true || !mounted) return;
     await prefs.setBool('asked_loc', true);
     if (!mounted) return;
-    final ok = await confirmDialog(context, 'Find stays near you', 'Allow location access so we can show the closest PGs, hostels and flats and how far they are.', 'Allow');
-    if (ok && mounted) useMyLocation(context);
+    final allowed = await confirmDialog(
+      context,
+      'Find stays near you',
+      'Allow location access so we can show the closest PGs, hostels and flats.',
+      'Allow',
+    );
+    if (allowed && mounted) useMyLocation(context);
   }
 
-  void _explore({String type = 'Any', String query = ''}) => Navigator.push(
-      context, MaterialPageRoute(builder: (_) => ExploreScreen(standalone: true, type: type, query: query)));
+  void _explore({String type = 'Any', String query = ''}) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ExploreScreen(
+          standalone: true,
+          type: type,
+          query: query,
+        ),
+      ),
+    );
+  }
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-        child: ListView(padding: const EdgeInsets.fromLTRB(18, 8, 18, 16), children: [
-          Row(children: [
-            IconButton(onPressed: widget.onMenu, icon: const Icon(Icons.menu), padding: EdgeInsets.zero, constraints: const BoxConstraints()),
-            const SizedBox(width: 10),
-            const Icon(Icons.location_on, color: kTeal, size: 22),
-            PopupMenuButton<String>(
-              onSelected: (c) => cityNotifier.value = c,
-              itemBuilder: (_) => [for (final c in kCities) PopupMenuItem(value: c, child: Text(c))],
-              child: ValueListenableBuilder<String>(
-                valueListenable: cityNotifier,
-                builder: (_, c, __) => Row(children: [
-                  Text(' $c', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                  const Icon(Icons.keyboard_arrow_down),
-                ]),
-              ),
-            ),
-            const Spacer(),
-            IconButton(icon: Icon(userPos.value == null ? Icons.location_searching : Icons.my_location, color: kTeal), onPressed: () => useMyLocation(context)),
-            StreamBuilder<int>(
-              stream: Svc.isGuest ? null : Svc.unreadNotifications(),
-              builder: (c, s) => Badge(
-                isLabelVisible: (s.data ?? 0) > 0,
-                label: Text('${s.data ?? 0}'),
-                child: IconButton(
-                  icon: const Icon(Icons.notifications_none, size: 26),
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())),
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 20),
+          children: [
+            Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFFDDEEFF), Color(0xFFF8FBFF)],
                 ),
               ),
-            ),
-          ]),
-          const SizedBox(height: 14),
-          TextField(
-            controller: search,
-            textInputAction: TextInputAction.search,
-            onSubmitted: (q) => _explore(query: q),
-            decoration: InputDecoration(
-              hintText: 'Search locality, college or office...', hintStyle: const TextStyle(color: kGrey, fontSize: 14),
-              prefixIcon: const Icon(Icons.search, color: kGrey), filled: true, fillColor: kField,
-              contentPadding: const EdgeInsets.symmetric(vertical: 0),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(children: [
-            _cat(Icons.home, 'PG Stays', kTeal, kMintBg, () => _explore(type: 'PG')),
-            _cat(Icons.bed, 'Hostel', Colors.orange, const Color(0xFFFFF0E0), () => _explore(type: 'Hostel')),
-            _cat(Icons.apartment, 'Flats', Colors.green, const Color(0xFFE5F6EA), () => _explore(type: 'Flat')),
-            _cat(Icons.people_alt, 'Flatmates', Colors.deepPurple, const Color(0xFFEDE7FB), () => widget.onTab(2)),
-          ]),
-          const SizedBox(height: 16),
-          Container(
-            height: 98,
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
-                gradient: const LinearGradient(colors: [Color(0xFF0B4E6A), Color(0xFF0E7C86)])),
-            child: Row(children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    ValueListenableBuilder<String>(
-                      valueListenable: cityNotifier,
-                      builder: (_, c, __) => Text('Premium PGs\nin $c',
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16, height: 1.2)),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 8, 18, 16),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        IconButton(
+                          onPressed: widget.onMenu,
+                          icon: const Icon(Icons.menu_rounded,
+                              color: kDark, size: 28),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                        ),
+                        const SizedBox(width: 12),
+                        const Icon(Icons.location_on,
+                            color: Color(0xFF0A66FF), size: 24),
+                        Flexible(
+                          child: PopupMenuButton<String>(
+                            onSelected: (city) => city == 'gps'
+                                ? useMyLocation(context)
+                                : chooseCity(city),
+                            itemBuilder: (_) => [
+                              const PopupMenuItem(
+                                value: 'gps',
+                                child: Text('Use my current location'),
+                              ),
+                              for (final city in kCities)
+                                PopupMenuItem(
+                                  value: city,
+                                  child: Text(city),
+                                ),
+                            ],
+                            child: ValueListenableBuilder<String>(
+                              valueListenable: cityNotifier,
+                              builder: (_, city, __) => Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      ' $city',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: kDark,
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ),
+                                  const Icon(Icons.keyboard_arrow_down,
+                                      color: kDark),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const Spacer(),
+                        StreamBuilder<int>(
+                          stream:
+                              Svc.isGuest ? null : Svc.unreadNotifications(),
+                          builder: (_, snapshot) => Badge(
+                            isLabelVisible: (snapshot.data ?? 0) > 0,
+                            label: Text('${snapshot.data ?? 0}'),
+                            child: IconButton(
+                              icon: const Icon(Icons.notifications_none,
+                                  color: kDark, size: 27),
+                              onPressed: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const NotificationsScreen(),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        IconButton(
+                          tooltip: 'Profile',
+                          onPressed: () => widget.onTab(4),
+                          icon: const Icon(Icons.account_circle,
+                              color: kDark, size: 34),
+                        ),
+                      ],
                     ),
-                    const Spacer(),
-                    GestureDetector(
-                      onTap: () => _explore(type: 'PG'),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
-                        child: const Text('Explore  →', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: kDark)),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(44, 2, 0, 0),
+                        child: Text(
+                          'Find your perfect stay & flatmate',
+                          style: TextStyle(
+                            color: kDark.withValues(alpha: 0.78),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
                     ),
-                  ]),
+                    const SizedBox(height: 16),
+                    Container(
+                      height: 58,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(30),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x1A1B4ED1),
+                            blurRadius: 12,
+                            offset: Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: TextField(
+                        controller: search,
+                        textInputAction: TextInputAction.search,
+                        onSubmitted: (query) => _explore(query: query),
+                        decoration: InputDecoration(
+                          hintText: 'Search PG, Hostel, Flats or Flatmates...',
+                          hintStyle: const TextStyle(
+                            color: Color(0xFF5E6685),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          prefixIcon: const Icon(
+                            Icons.search,
+                            color: kDark,
+                            size: 28,
+                          ),
+                          suffixIcon: IconButton(
+                            onPressed: () => widget.onTab(1),
+                            icon: const Icon(
+                              Icons.tune_rounded,
+                              color: kDark,
+                              size: 25,
+                            ),
+                          ),
+                          border: InputBorder.none,
+                          contentPadding:
+                              const EdgeInsets.symmetric(vertical: 17),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              Image.asset('assets/images/home_banner.png', width: 125, height: 98, fit: BoxFit.cover),
-            ]),
-          ),
-          const SizedBox(height: 18),
-          GestureDetector(onTap: () => _explore(), child: sectionTitle(userPos.value == null ? 'Recommended for you' : 'Nearest to you', action: 'See all →')),
-          const SizedBox(height: 10),
-          ValueListenableBuilder<String>(
-            valueListenable: cityNotifier,
-            builder: (_, city, __) => StreamBuilder<List<Property>>(
-              stream: Svc.properties(city, limit: 30),
-              builder: (c, s) {
-                if (s.hasError) return const Padding(padding: EdgeInsets.all(20), child: Text('Could not load listings. Check your connection.'));
-                if (!s.hasData) return const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: kTeal)));
-                final l = sortProps(s.data!, 'Nearest', userPos.value).take(5).toList();
-                if (l.isEmpty) {
-                  return SizedBox(
-                    height: 220,
-                    child: EmptyState(Icons.home_work_outlined, 'No listings in $city yet.\nBe the first to list a property!',
-                        action: 'List a property', onAction: () => openListProperty(context)),
-                  );
-                }
-                return Column(children: [
-                  for (final p in l)
-                    PropertyCard(p, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PropertyDetailsScreen(id: p.id)))),
-                ]);
-              },
+            ),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: Row(
+                children: [
+                  _categoryCard(
+                    Icons.home_rounded,
+                    'PG',
+                    'Stay Comfortably',
+                    const Color(0xFF1682F8),
+                    () => _explore(type: 'PG'),
+                  ),
+                  _categoryCard(
+                    Icons.apartment_rounded,
+                    'Hostel',
+                    'Affordable Stay',
+                    const Color(0xFF2459B7),
+                    () => _explore(type: 'Hostel'),
+                  ),
+                  _categoryCard(
+                    Icons.business_rounded,
+                    'Flats',
+                    'Find Your Home',
+                    const Color(0xFF167DC1),
+                    () => _explore(type: 'Flat'),
+                  ),
+                  _categoryCard(
+                    Icons.people_alt_rounded,
+                    'Find Flatmates',
+                    'Share & Save',
+                    const Color(0xFF4B68DF),
+                    () => widget.onTab(2),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            _heroBanner(),
+            const SizedBox(height: 16),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+              child: Row(
+                children: [
+                  const Text(
+                    '🔥',
+                    style: TextStyle(fontSize: 24),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Popular in ${cityNotifier.value}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: kDark,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => _explore(),
+                    child: const Text(
+                      'See All  →',
+                      style: TextStyle(
+                        color: Color(0xFF2457EB),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(
+              height: 322,
+              child: ValueListenableBuilder<String>(
+                valueListenable: cityNotifier,
+                builder: (_, city, __) => StreamBuilder<List<Property>>(
+                  stream: Svc.properties(city, limit: 30),
+                  builder: (_, snapshot) {
+                    if (!snapshot.hasData) {
+                      return const Center(
+                        child: CircularProgressIndicator(color: kTeal),
+                      );
+                    }
+                    // nearest first once we know where the user is
+                    final listings = sortProps(snapshot.data!, 'Nearest', userPos.value)
+                        .where((property) => property.active)
+                        .take(8)
+                        .toList();
+                    if (listings.isEmpty) {
+                      return const Center(
+                        child: Text('No popular stays in this city yet'),
+                      );
+                    }
+                    return ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+                      itemCount: listings.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 12),
+                      itemBuilder: (_, index) => _propertyCard(listings[index]),
+                    );
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            _flatmateBanner(),
+            const SizedBox(height: 18),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: LayoutBuilder(
+                builder: (_, constraints) => Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Why Choose Us?',
+                        style: TextStyle(
+                          color: kDark,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                    if (constraints.maxWidth >= 340)
+                      const Row(
+                        children: [
+                          Icon(Icons.verified, color: kTeal, size: 17),
+                          SizedBox(width: 4),
+                          Text(
+                            'Trusted by 50K+ Users',
+                            style: TextStyle(
+                              color: kDark,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: Row(
+                children: [
+                  _feature(Icons.verified_rounded, 'Verified\nListings',
+                      const Color(0xFF2DC5A7)),
+                  _feature(Icons.shield_rounded, 'Safe &\nSecure',
+                      const Color(0xFF3EAA7A)),
+                  _feature(Icons.chat_bubble_rounded, 'Direct\nChat',
+                      const Color(0xFF2873E6)),
+                  _feature(Icons.support_agent_rounded, '24x7\nSupport',
+                      const Color(0xFFEB6A2C)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _categoryCard(
+    IconData icon,
+    String title,
+    String subtitle,
+    Color iconColor,
+    VoidCallback onTap,
+  ) {
+    final subtitleSize = MediaQuery.sizeOf(context).width < 360 ? 7.0 : 8.0;
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          child: Container(
+            height: 128,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x1A1B3A64),
+                  blurRadius: 12,
+                  offset: Offset(0, 5),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                const SizedBox(height: 8),
+                Container(
+                  width: 50,
+                  height: 50,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: iconColor.withValues(alpha: 0.08),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, color: iconColor, size: 38),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: kDark,
+                    fontSize: title.length > 8 ? 11 : 13,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: kDark,
+                      fontSize: subtitleSize,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                Align(
+                  alignment: Alignment.bottomRight,
+                  child: Container(
+                    width: 24,
+                    height: 24,
+                    margin: const EdgeInsets.only(right: 7, bottom: 5),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFF2F5FF),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.arrow_forward,
+                        color: Color(0xFF2457EB), size: 17),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 6),
-          GestureDetector(onTap: () => widget.onTab(2), child: sectionTitle('Find a Flatmate', action: 'See all →')),
-          const SizedBox(height: 10),
-          FutureBuilder<List<AppUser>>(
-            future: Svc.isGuest ? Future.value(<AppUser>[]) : Svc.candidates(),
-            builder: (c, s) {
-              final u = (s.data ?? []).isEmpty ? null : s.data!.first;
-              if (u == null) {
-                return GestureDetector(
-                  onTap: () => widget.onTab(2),
-                  child: Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(color: kMintBg, borderRadius: BorderRadius.circular(14)),
-                    child: const Row(children: [
-                      Icon(Icons.people_outline, color: kDark),
-                      SizedBox(width: 10),
-                      Expanded(child: Text('Find compatible flatmates near you', style: TextStyle(fontWeight: FontWeight.w600))),
-                      Icon(Icons.chevron_right),
-                    ]),
-                  ),
-                );
-              }
-              return GestureDetector(
-                onTap: () => widget.onTab(2),
-                child: Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(color: kMintBg, borderRadius: BorderRadius.circular(14)),
-                  child: Row(children: [
-                    Avatar(u.photoUrl, u.name),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('${u.name}${u.age > 0 ? ', ${u.age}' : ''} • ${u.occupation.isEmpty ? 'Looking for a flatmate' : u.occupation}',
-                            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                        if (u.area.isNotEmpty) Text('Prefers ${u.area}', style: const TextStyle(fontSize: 11, color: kGrey)),
-                      ]),
-                    ),
-                  ]),
-                ),
-              );
-            },
-          ),
-        ]),
-      );
-
-  Widget _cat(IconData i, String l, Color c, Color bg, VoidCallback t) => Expanded(
-        child: GestureDetector(
-          onTap: t,
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 4),
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
-            child: Column(children: [
-              Icon(i, color: c, size: 26),
-              const SizedBox(height: 6),
-              Text(l, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
-            ]),
-          ),
         ),
-      );
+      ),
+    );
+  }
+
+  Widget _heroBanner() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 18),
+      child: LayoutBuilder(
+        builder: (_, constraints) {
+          final compact = constraints.maxWidth < 370;
+          final imageWidth = compact ? 132.0 : 175.0;
+          final leftWidth = constraints.maxWidth - imageWidth + 18;
+          return Container(
+            height: compact ? 178 : 188,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              gradient: const LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [Color(0xFF0D58C8), Color(0xFF205EEA)],
+              ),
+            ),
+            child: Stack(
+              children: [
+                Positioned(
+                  left: compact ? 14 : 18,
+                  top: compact ? 18 : 22,
+                  bottom: compact ? 14 : 18,
+                  width: leftWidth,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Find Your\nPerfect Stay',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: compact ? 20 : 24,
+                          height: 1.05,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: 'in ',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: compact ? 18 : 21,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            TextSpan(
+                              text: cityNotifier.value,
+                              style: TextStyle(
+                                color: const Color(0xFFFFD84D),
+                                fontSize: compact ? 18 : 21,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'PG  •  Hostel  •  Flats  •  Flatmates',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: compact ? 9 : 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const Spacer(),
+                      ElevatedButton(
+                        onPressed: () => _explore(),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: kDark,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 18, vertical: 10),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                        ),
+                        child: const Text(
+                          'Explore Now  →',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Positioned(
+                  right: -12,
+                  bottom: 0,
+                  width: imageWidth,
+                  height: compact ? 178 : 188,
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(90),
+                    ),
+                    child: Image.asset(
+                      'assets/images/home_banner.png',
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _propertyCard(Property property) {
+    final photo = property.photos.isEmpty ? null : property.photos.first;
+    final width = (MediaQuery.sizeOf(context).width * 0.66).clamp(220.0, 250.0);
+    return GestureDetector(
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => PropertyDetailsScreen(id: property.id),
+        ),
+      ),
+      child: Container(
+        width: width,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x1A193A63),
+              blurRadius: 10,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              height: 150,
+              width: double.infinity,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  PropertyImage(photo),
+                  if (property.verified)
+                    Positioned(
+                      left: 8,
+                      top: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: kTeal,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: const Row(
+                          children: [
+                            Icon(Icons.verified, color: Colors.white, size: 14),
+                            SizedBox(width: 4),
+                            Text(
+                              'Verified',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  Positioned(
+                    right: 8,
+                    top: 8,
+                    child: SaveButton(property),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    property.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: kDark,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      const Icon(Icons.location_on,
+                          size: 15, color: Color(0xFF2457EB)),
+                      Expanded(
+                        child: Text(
+                          property.distanceFrom(userPos.value) == null
+                              ? property.locality
+                              : '${property.locality} • ${property.distanceFrom(userPos.value)!.toStringAsFixed(1)} km',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: kDark,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  Row(
+                    children: [
+                      const Icon(Icons.star,
+                          size: 15, color: Color(0xFFFFA000)),
+                      const SizedBox(width: 3),
+                      Text(
+                        property.rating > 0
+                            ? property.rating.toStringAsFixed(1)
+                            : 'New',
+                        style: const TextStyle(
+                          color: kDark,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        property.reviewCount > 0
+                            ? ' (${property.reviewCount} reviews)'
+                            : '',
+                        style: const TextStyle(
+                          color: kGrey,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '₹${property.rent}',
+                    style: const TextStyle(
+                      color: Color(0xFF2457EB),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _flatmateBanner() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 18),
+      child: LayoutBuilder(
+        builder: (_, constraints) {
+          final compact = constraints.maxWidth < 350;
+          return GestureDetector(
+            onTap: () => widget.onTab(2),
+            child: Container(
+            height: compact ? 100 : 92,
+            padding: EdgeInsets.fromLTRB(
+                compact ? 10 : 14, 10, compact ? 6 : 10, 10),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFFE3EAFE), Color(0xFFEDF2FF)],
+              ),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFF9BB7FF)),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.handshake_rounded,
+                    color: const Color(0xFF1F66D1), size: compact ? 32 : 38),
+                SizedBox(width: compact ? 6 : 8),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Looking for a Flatmate?',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: kDark,
+                          fontSize: compact ? 12 : 14,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'Find compatible roommates near you',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: kDark,
+                          fontSize: compact ? 9 : 10,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 4),
+                ElevatedButton(
+                  onPressed: () => widget.onTab(2),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF2457EB),
+                    foregroundColor: Colors.white,
+                    padding: EdgeInsets.symmetric(
+                        horizontal: compact ? 7 : 10, vertical: 8),
+                    minimumSize: const Size(0, 38),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                  ),
+                  child: Text(
+                    compact ? 'Find  →' : 'Discover  →',
+                    style: TextStyle(
+                        fontSize: compact ? 9 : 10,
+                        fontWeight: FontWeight.w900),
+                  ),
+                ),
+              ],
+            ),
+          ));
+        },
+      ),
+    );
+  }
+
+  Widget _feature(IconData icon, String label, Color color) {
+    return Expanded(
+      child: Column(
+        children: [
+          Container(
+            width: 58,
+            height: 58,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: color, size: 30),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: kDark,
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              height: 1.05,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

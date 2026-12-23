@@ -1,4 +1,4 @@
-# FindMyStay (Flutter)
+# Nesta (Flutter)
 ```
 flutter create .        # generates android/ios/web runners (keeps lib/ & assets/)
 flutter pub get

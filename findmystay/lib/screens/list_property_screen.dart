@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../location.dart';
@@ -200,7 +201,7 @@ class _ListPropertyScreenState extends State<ListPropertyScreen> {
           _label('Photos ($photoCount/8)'),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (int i = 0; i < oldPhotos.length; i++) _thumb(PropertyImage(oldPhotos[i]), () => setState(() => oldPhotos.removeAt(i))),
-            for (int i = 0; i < photos.length; i++) _thumb(Image.file(File(photos[i].path), fit: BoxFit.cover), () => setState(() => photos.removeAt(i))),
+            for (int i = 0; i < photos.length; i++) _thumb(kIsWeb ? Image.network(photos[i].path, fit: BoxFit.cover) : Image.file(File(photos[i].path), fit: BoxFit.cover), () => setState(() => photos.removeAt(i))),
             if (photoCount < 8)
               GestureDetector(
                 onTap: _pick,

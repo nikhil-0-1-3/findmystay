@@ -2,12 +2,15 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
-const apiBaseUrl = String.fromEnvironment(
-  'API_BASE_URL',
-  defaultValue: 'http://10.0.2.2:8080',
-);
+const _apiBaseUrlOverride = String.fromEnvironment('API_BASE_URL');
+final apiBaseUrl = _apiBaseUrlOverride.isNotEmpty
+    ? _apiBaseUrlOverride
+    : kIsWeb
+        ? 'http://localhost:8080'
+        : 'https://findmystay-api.onrender.com';
 
 class MobileApiException implements Exception {
   final int statusCode;
@@ -51,7 +54,9 @@ class MobileApi {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) throw StateError('Sign in before contacting the API.');
     final token = await user.getIdToken();
-    if (token == null || token.isEmpty) throw StateError('Firebase did not provide an authentication token.');
+    if (token == null || token.isEmpty) {
+      throw StateError('Firebase did not provide an authentication token.');
+    }
     return token;
   }
 
@@ -68,6 +73,28 @@ class MobileApi {
       request('PATCH', path, body: body);
 
   static Future<dynamic> delete(String path) => request('DELETE', path);
+
+  /// POST that needs no signed-in user (used for phone OTP).
+  static Future<Map<String, dynamic>> public(
+      String path, Map<String, dynamic> body) async {
+    final uri = _base.replace(
+        path: '${_base.path.replaceFirst(RegExp(r'/$'), '')}$path');
+    final response = await _client
+        .post(uri,
+            headers: {'Content-Type': 'application/json'}, body: jsonEncode(body))
+        .timeout(const Duration(seconds: 65));
+    dynamic decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } on FormatException {
+      throw const MobileApiException(502, 'Server is not ready. Try again shortly.');
+    }
+    if (response.statusCode >= 300) {
+      throw MobileApiException(response.statusCode,
+          '${(decoded is Map ? decoded['error'] : null) ?? 'Request failed.'}');
+    }
+    return map(decoded);
+  }
 
   static Future<dynamic> request(
     String method,
@@ -87,32 +114,41 @@ class MobileApi {
       request.body = jsonEncode(body);
     }
 
-    final streamed = await _client.send(request).timeout(const Duration(seconds: 65));
+    final streamed =
+        await _client.send(request).timeout(const Duration(seconds: 65));
     final response = await http.Response.fromStream(streamed);
     dynamic decoded;
     if (response.body.isNotEmpty) {
       try {
         decoded = jsonDecode(response.body);
       } on FormatException {
-        throw const MobileApiException(502, 'The backend returned an invalid response.');
+        throw const MobileApiException(
+            502, 'The backend returned an invalid response.');
       }
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      final message = decoded is Map<String, dynamic> && decoded['error'] is String
-          ? decoded['error'] as String
-          : 'Backend request failed (${response.statusCode}).';
+      final message =
+          decoded is Map<String, dynamic> && decoded['error'] is String
+              ? decoded['error'] as String
+              : 'Backend request failed (${response.statusCode}).';
       throw MobileApiException(response.statusCode, message);
     }
     return decoded;
   }
 
   static Map<String, dynamic> map(dynamic value) {
-    if (value is! Map) throw const MobileApiException(502, 'Backend returned an unexpected response.');
+    if (value is! Map) {
+      throw const MobileApiException(
+          502, 'Backend returned an unexpected response.');
+    }
     return Map<String, dynamic>.from(value);
   }
 
   static List<dynamic> list(dynamic value) {
-    if (value is! List) throw const MobileApiException(502, 'Backend returned an unexpected response.');
+    if (value is! List) {
+      throw const MobileApiException(
+          502, 'Backend returned an unexpected response.');
+    }
     return value;
   }
 
